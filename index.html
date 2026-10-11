@@ -25,7 +25,7 @@
           />Dragon Mama<small>Flavour Cafe</small></a
         >
         <nav>
-          <a href="#menu">Menu</a><a href="food-showcase.html">Dish Showcase</a
+          <a href="#menu">Menu</a><a href="#showcase">Showcase</a
           ><a href="#visit">Visit</a><a class="cta" href="#reserve">Reserve</a>
         </nav>
       </div>
@@ -49,70 +49,162 @@
           ><a class="btn ghost" href="#menu">View menu</a>
         </div>
       </div>
+
+      <div class="info">
+        <div class="wrap">
+          <span><b>Location</b><br />Lot G07, Saville D'Lake, Puchong</span>
+          <span><b>Reservations</b><br />016-362 4260 (WhatsApp)</span>
+          <span><b>Serving</b><br />Breakfast, lunch and dinner</span>
+        </div>
+      </div>
+
+      <section>
+        <div class="wrap">
+          <div class="head">
+            <h2>House signatures</h2>
+            <p>The dishes our regulars come back for.</p>
+          </div>
+          <div class="sig">
+            <div>
+              <h3>Today's Special: Pork</h3>
+              <p class="zh">今日特色饭(猪肉)</p>
+              <b>RM 16.00</b>
+            </div>
+            <div>
+              <h3>Today's Special: Chicken</h3>
+              <p class="zh">今日特色饭(鸡肉)</p>
+              <b>RM 13.00</b>
+            </div>
+            <div>
+              <h3>Signature Fried Rice</h3>
+              <p class="zh">龙妈妈风味炒饭</p>
+              <b>RM 11.00</b>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="about">
+        <div class="wrap">
+          <div class="head"><h2>Our story</h2></div>
+          <p>
+            Dragon Mama is a neighbourhood cafe built around homecooked
+            flavours. Come for a plate of ginger and scallion chicken rice, a
+            bowl of wine noodles, or a slow morning with Hainanese coffee and
+            kaya toast.
+          </p>
+          <p>
+            Guests often say it feels like eating at a relative's home. That is
+            exactly the idea.
+          </p>
+        </div>
+      </section>
+
+      <section id="menu">
+        <div class="wrap">
+          <div class="head">
+            <h2>Menu</h2>
+            <p>Prices in Ringgit Malaysia (RM).</p>
+          </div>
+          <div class="tabs" role="tablist" id="tabs"></div>
+          <div class="menu" id="list" role="tabpanel" aria-live="polite"></div>
+          <p class="note">
+            All prices are subject to prevailing government taxes where
+            applicable. Menu may change.
+          </p>
+        </div>
+      </section>
+
+      <section id="showcase">
+        <div class="wrap">
+          <div class="head">
+            <h2>Dish showcase</h2>
+            <p>
+              Real photos from our kitchen. Move over a card to tilt it, tap to
+              flip it for the name and price.
+            </p>
+          </div>
+          <div class="dish-grid" id="dish-grid"></div>
+          <p class="note">
+            Dish names are matched to our printed menu from the photos. Owner:
+            please flag anything mislabelled.
+          </p>
+        </div>
+      </section>
+
+      <section id="reserve" class="about">
+        <div class="wrap res">
+          <div class="head">
+            <h2>Reserve a table</h2>
+            <p>Send your request and we will confirm with you on WhatsApp.</p>
+          </div>
+          <form id="rf" novalidate>
+            <label
+              >Full name<input id="n" autocomplete="name" required
+            /></label>
+            <label
+              >Phone number<input id="p" type="tel" autocomplete="tel" required
+            /></label>
+            <label>Date<input id="d" type="date" required /></label>
+            <label>Time<input id="t" type="time" required /></label>
+            <label class="full">Guests<select id="g"></select></label>
+            <label class="full"
+              >Special requests (optional)<textarea
+                id="x"
+                rows="3"
+                placeholder="Occasion, high chair, dietary needs"
+              ></textarea>
+            </label>
+            <p class="err full" id="e" role="alert"></p>
+            <button class="btn full" type="submit">
+              Send reservation request
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section id="visit">
+        <div class="wrap">
+          <div class="head"><h2>Visit us</h2></div>
+          <div class="visit">
+            <div>
+              <h3>Address</h3>
+              <p>
+                Lot G07, Saville D'Lake<br />Jalan Saville, 47130 Puchong<br />Selangor
+              </p>
+            </div>
+            <div>
+              <h3>Contact</h3>
+              <p>
+                <a href="tel:+60163624260">016-362 4260</a><br />Call ahead for
+                opening hours
+              </p>
+            </div>
+            <div>
+              <h3>Directions</h3>
+              <p>
+                <a
+                  href="https://maps.google.com/?q=Dragon+Mama+Flavour+Cafe+Saville+D'Lake+Puchong"
+                  target="_blank"
+                  rel="noopener"
+                  >Open in Google Maps</a
+                >
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+
+    <footer>
+      <img
+        src="assets/logo.png"
+        alt=""
+        style="height: 60px; width: auto; margin-bottom: 10px"
+      /><b>Dragon Mama Flavour Cafe</b>Lot G07, Saville D'Lake, Jalan Saville,
+      47130 Puchong, Selangor<br />Website prototype by an industrial trainee
+    </footer>
+
+    <script src="script.js"></script>
   </body>
 </html>
-
-<div class="info">
-  <div class="wrap">
-    <span><b>Location</b><br />Lot G07, Saville D'Lake, Puchong</span>
-    <span><b>Reservations</b><br />016-362 4260 (WhatsApp)</span>
-    <span><b>Serving</b><br />Breakfast, lunch and dinner</span>
-  </div>
-</div>
-
-<section>
-  <div class="wrap">
-    <div class="head">
-      <h2>House signatures</h2>
-      <p>The dishes our regulars come back for.</p>
-    </div>
-    <div class="sig">
-      <div>
-        <h3>Today's Special: Pork</h3>
-        <p class="zh">今日特色饭(猪肉)</p>
-        <b>RM 16.00</b>
-      </div>
-      <div>
-        <h3>Today's Special: Chicken</h3>
-        <p class="zh">今日特色饭(鸡肉)</p>
-        <b>RM 13.00</b>
-      </div>
-      <div>
-        <h3>Signature Fried Rice</h3>
-        <p class="zh">龙妈妈风味炒饭</p>
-        <b>RM 11.00</b>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="about">
-  <div class="wrap">
-    <div class="head"><h2>Our story</h2></div>
-    <p>
-      Dragon Mama is a neighbourhood cafe built around home-cooked flavours.
-      Come for a plate of ginger and scallion chicken rice, a bowl of wine
-      noodles, or a slow morning with Hainanese coffee and kaya toast.
-    </p>
-    <p>
-      Guests often say it feels like eating at a relative's home. That is
-      exactly the idea.
-    </p>
-  </div>
-</section>
-
-<section id="menu">
-  <div class="wrap">
-    <div class="head">
-      <h2>Menu</h2>
-      <p>Prices in Ringgit Malaysia (RM).</p>
-    </div>
-    <div class="tabs" role="tablist" id="tabs"></div>
-    <div class="menu" id="list" role="tabpanel" aria-live="polite"></div>
-    <p class="note">
-      All prices are subject to prevailing government taxes where applicable.
-      Menu may change.
-    </p>
-  </div>
-</section>
