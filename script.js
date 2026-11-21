@@ -24,7 +24,7 @@ const M = {
     ["Mee Sua with Chicken Slice Soup", "鸡片米线", "RM 9 / 10"],
   ],
   Breakfast: [
-    ["Western Breakfast", "西式早餐", 10.5],
+    ["Breakfast", "西式早餐", 10.5],
     ["Half Boiled Egg (2 pcs)", "生熟蛋", 4.5],
     ["Toast (Planta Kaya)", "烤面包", 3.5],
     ["Hainanese Toast (Butter Kaya)", "海南面包", 4.5],
@@ -151,7 +151,7 @@ document.getElementById("rf").addEventListener("submit", (e) => {
     },
     {
       img: IMAGES.westernBreakfast,
-      name: "Western Breakfast",
+      name: "Breakfast",
       zh: "西式早餐",
       price: "RM 10.50",
     },
