@@ -1,0 +1,510 @@
+:root {
+  --bg: #faf6ee;
+  --card: #ffffff;
+  --ink: #2b1a14;
+  --muted: #6f5b50;
+  --red: #7a0f14;
+  --red-d: #5c0b0f;
+  --gold: #b8893a;
+  --cream: #faf6ee;
+  --line: #e6dbc9;
+  --band: #f2e8d9;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html {
+  scroll-padding-top: calc(70px + env(safe-area-inset-top, 0px));
+  scroll-behavior: smooth;
+}
+*,
+*:before,
+*:after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    400 17px/1.65 Jost,
+    system-ui,
+    sans-serif;
+}
+h1,
+h2,
+h3 {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  margin: 0;
+  line-height: 1.1;
+  font-weight: 600;
+}
+a {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 22px;
+}
+header.top {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--red-d);
+  color: var(--cream);
+}
+header.top .wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 64px;
+  gap: 12px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font:
+    700 20px "Cormorant Garamond",
+    Georgia,
+    serif;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--cream);
+}
+.logo img {
+  height: 44px;
+  width: auto;
+  display: block;
+}
+.hero .mark {
+  height: 110px;
+  width: auto;
+  margin-bottom: 18px;
+}
+.logo small {
+  font:
+    500 13px Jost,
+    sans-serif;
+  opacity: 0.75;
+  margin-left: 8px;
+}
+header nav a {
+  margin-left: 20px;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+}
+header nav a:hover {
+  color: var(--gold);
+}
+@media (max-width: 560px) {
+  header nav a:not(.cta) {
+    display: none;
+  }
+  .logo small {
+    display: none;
+  }
+}
+.cta {
+  background: var(--gold);
+  color: #2b1a14;
+  padding: 8px 18px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.hero {
+  background: var(--red);
+  color: var(--cream);
+  padding: 88px 0 96px;
+  text-align: center;
+}
+.hero p.k {
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  margin: 0 0 14px;
+}
+.hero h1 {
+  font-size: clamp(46px, 9vw, 92px);
+  font-weight: 700;
+}
+.hero p.d {
+  max-width: 52ch;
+  margin: 20px auto 32px;
+  font-size: 19px;
+  opacity: 0.9;
+}
+.btn {
+  display: inline-block;
+  background: var(--gold);
+  color: #2b1a14;
+  border: 0;
+  padding: 14px 30px;
+  border-radius: 4px;
+  font:
+    600 16px Jost,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn.ghost {
+  background: none;
+  color: var(--cream);
+  border: 1.5px solid var(--cream);
+  margin-left: 10px;
+}
+.info {
+  background: var(--band);
+  border-bottom: 1px solid var(--line);
+}
+.info .wrap {
+  display: grid;
+  gap: 6px 24px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+@media (min-width: 760px) {
+  .info .wrap {
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+  }
+}
+.info b {
+  color: var(--ink);
+  font-weight: 600;
+}
+section {
+  padding: 72px 0;
+}
+.head {
+  text-align: center;
+  margin-bottom: 38px;
+}
+.head h2 {
+  font-size: clamp(34px, 5vw, 50px);
+  color: var(--red);
+}
+.head p {
+  color: var(--muted);
+  margin: 10px auto 0;
+  max-width: 52ch;
+}
+.head:after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 2px;
+  background: var(--gold);
+  margin: 18px auto 0;
+}
+.sig {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 760px) {
+  .sig {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.sig div {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--red);
+  padding: 26px;
+  text-align: center;
+}
+.sig h3 {
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+.sig .zh {
+  color: var(--muted);
+  font-size: 15px;
+  margin: 0 0 12px;
+}
+.sig b {
+  font:
+    600 22px "Cormorant Garamond",
+    serif;
+  color: var(--red);
+}
+.about {
+  background: var(--band);
+  border-block: 1px solid var(--line);
+}
+.about p {
+  max-width: 62ch;
+  margin: 0 auto 14px;
+  text-align: center;
+  font-size: 18px;
+}
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  font:
+    500 16px Jost,
+    sans-serif;
+  padding: 12px 22px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  color: var(--red);
+  border-bottom-color: var(--red);
+  font-weight: 600;
+}
+.menu {
+  display: grid;
+  gap: 0 48px;
+}
+@media (min-width: 760px) {
+  .menu {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.item strong {
+  font-weight: 500;
+  display: block;
+}
+.item em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--muted);
+}
+.item b {
+  font-weight: 600;
+  color: var(--red);
+  white-space: nowrap;
+  text-align: right;
+}
+.tag {
+  background: var(--red);
+  color: var(--cream);
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  margin-left: 8px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+.note {
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 22px;
+}
+.res {
+  max-width: 680px;
+  margin: 0 auto;
+}
+form {
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 30px;
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 640px) {
+  form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .full {
+    grid-column: 1/-1;
+  }
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 15px;
+}
+input,
+select,
+textarea {
+  font:
+    400 16px Jost,
+    sans-serif;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--ink);
+  width: 100%;
+}
+.err {
+  color: var(--red);
+  font-weight: 500;
+  min-height: 1.2em;
+  margin: 0;
+}
+form .btn {
+  background: var(--red);
+  color: var(--cream);
+}
+.visit {
+  display: grid;
+  gap: 28px;
+  text-align: center;
+}
+@media (min-width: 760px) {
+  .visit {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.visit h3 {
+  font-size: 24px;
+  color: var(--red);
+  margin-bottom: 6px;
+}
+footer {
+  background: var(--red-d);
+  color: var(--cream);
+  text-align: center;
+  padding: 34px 22px calc(34px + env(safe-area-inset-bottom, 0px));
+  font-size: 14px;
+}
+footer b {
+  font:
+    700 22px "Cormorant Garamond",
+    serif;
+  display: block;
+  margin-bottom: 6px;
+  color: var(--cream);
+}
+
+/* ===== Dish showcase (3D tilt + flip cards) ===== */
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px;
+}
+.dish-scene {
+  perspective: 900px;
+}
+
+.dish-card {
+  position: relative;
+  height: 340px;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+  box-shadow: 0 12px 28px rgba(60, 8, 11, 0.22);
+}
+.dish-card.flipped {
+  transform: rotateY(180deg);
+}
+
+.dish-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--red);
+}
+
+.dish-front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.dish-front .tag {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  background: var(--red);
+  color: #fff;
+  border-radius: 3px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+}
+.dish-front .dish-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 34px 16px 14px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(92, 11, 15, 0.88));
+  font:
+    700 21px/1.15 "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+
+.dish-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: var(--red-d);
+  color: var(--cream);
+  border-top-color: var(--gold);
+}
+.dish-back h3 {
+  font-size: 25px;
+  margin-bottom: 6px;
+}
+.dish-back .dish-zh {
+  color: var(--gold);
+  font-size: 15px;
+  margin-bottom: 16px;
+}
+.dish-back .dish-price {
+  font:
+    700 26px "Cormorant Garamond",
+    Georgia,
+    serif;
+  color: #fff;
+}
+.dish-back .dish-hint {
+  margin-top: 18px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+#showcase .note {
+  margin-top: 40px;
+  max-width: 56ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dish-card {
+    transition: none;
+  }
+}
