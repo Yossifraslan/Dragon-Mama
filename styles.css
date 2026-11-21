@@ -508,3 +508,73 @@ footer b {
     transition: none;
   }
 }
+
+/* ===== Drinks price grid ===== */
+.drink-head,
+.drink-row {
+  display: grid;
+  grid-template-columns: 1fr repeat(4, 50px);
+  gap: 4px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.drink-head {
+  padding: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+  border-bottom: 2px solid var(--red);
+}
+.drink-row {
+  padding: 11px 0;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--red);
+}
+.drink-row .none {
+  color: var(--muted);
+  font-weight: 400;
+}
+.drink-name {
+  text-align: left;
+  color: var(--ink);
+  font-weight: 500;
+}
+.drink-name strong {
+  display: block;
+  font-weight: 500;
+}
+.drink-name em {
+  font-style: normal;
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.drink-note {
+  grid-column: 1/-1;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+@media (max-width: 560px) {
+  .drink-head,
+  .drink-row {
+    grid-template-columns: 1fr repeat(4, 44px);
+    gap: 2px;
+  }
+  .drink-head {
+    font-size: 10.5px;
+    letter-spacing: 0;
+  }
+  .drink-row {
+    font-size: 14px;
+  }
+  .drink-col + .drink-col {
+    margin-top: 26px;
+  }
+}

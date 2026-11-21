@@ -33,20 +33,28 @@ const M = {
     ["Deep Fried Tempura Nugget (5 pcs)", "天妇罗炸鸡肉块", 6.9],
   ],
   Drinks: [
-    [
-      "Hainanese Coffee, Coffee O, Coffee C",
-      "海南咖啡",
-      "RM 3.50 hot / 3.80 iced",
-    ],
-    ["Teh, Teh O, Teh C", "香滑奶茶", "RM 3.50 hot / 3.80 iced"],
-    ["Cham", "鸳鸯奶茶", "RM 3.50 hot / 3.80 iced"],
-    ["Roasted White Coffee", "炭烧白咖啡", "RM 3.80 hot / 4.10 iced"],
-    ["Milo", "美禄", "RM 3.70 hot / 4.00 iced"],
-    ["Chrysanthemum Tea", "菊花", "RM 3.00 hot / 3.50 iced"],
-    ["Lemon Tea", "柠檬茶", "RM 4.50 hot / 4.80 iced"],
-    ["Honey Lemon", "蜂蜜柠檬", "RM 4.50 hot / 4.80 iced"],
-    ["Sprite Lemonade", "雪碧柠檬", 9.9],
-    ["Blue Pea Flower Honey Lemon", "兰花蜂蜜柠檬", "RM 9.90 hot / 10.50 iced"],
+    ["Hainanese Coffee", "海南咖啡", [2.8, 3.5, 3.8, 4.2]],
+    ["Hainanese Coffee O", "海南咖啡乌", [2.8, 3.5, 3.8, 4.2]],
+    ["Hainanese Coffee C", "海南咖啡C", [2.8, 3.5, 3.8, 4.2]],
+    ["Teh", "香滑奶茶", [2.8, 3.5, 3.8, 4.2]],
+    ["Teh O", "红茶", [2.8, 3.5, 3.8, 4.2]],
+    ["Teh C", "香滑奶茶C", [2.8, 3.5, 3.8, 4.2]],
+    ["Cham", "鸳鸯奶茶", [2.8, 3.5, 3.8, 4.2]],
+    ["Cham C", "鸳鸯奶茶C", [2.8, 3.5, 3.8, 4.2]],
+    ["Roasted White Coffee", "炭烧白咖啡", [null, 3.8, 4.1, 4.3]],
+    ["Milo", "美禄", [3.4, 3.7, 4.0, 4.4]],
+    ["Chrysanthemum Tea", "菊花", [null, 3.0, 3.5, 3.8]],
+    ["Winter Melon Luo Han Guo", "冬瓜罗汉果", [null, 3.5, 3.8, 4.0]],
+    ["Premium Chinese Tea", "禄保茶", [null, 1.0, 1.0, 1.5]],
+    ["Plain Water", "清水", [null, 0.6, 0.6, 1.0]],
+    ["Mineral Water", "矿泉水", [null, 2.5, 2.5, 2.5]],
+    ["Lemonade", "柠檬水", [null, 4.5, 4.8, 5.3]],
+    ["Lemon Tea", "柠檬茶", [null, 4.5, 4.8, 5.3]],
+    ["Honey Lemon", "蜂蜜柠檬", [null, 4.5, 4.8, 5.3]],
+    ["Sprite Lemonade", "雪碧柠檬", [null, null, 9.9, 9.9]],
+    ["Coke Lemonade", "柠檬可乐", [null, null, 9.9, 9.9]],
+    ["Blue Pea Flower Honey Lemon", "兰花蜂蜜柠檬", [null, 9.9, 10.5, 10.9]],
+    ["100 Plus / Coke", "100号/可乐", [null, null, 4.5, 4.5]],
   ],
 };
 
@@ -54,10 +62,37 @@ const f = (v) => (typeof v === "number" ? "RM " + v.toFixed(2) : v);
 const tabs = document.getElementById("tabs");
 const list = document.getElementById("list");
 
+function drinkRow(item) {
+  const cells = item[2]
+    .map(
+      (p) =>
+        `<span class="${p === null ? "none" : ""}">${p === null ? "-" : p.toFixed(2)}</span>`,
+    )
+    .join("");
+  return `<div class="drink-row"><span class="drink-name"><strong>${item[0]}</strong><em>${item[1]}</em></span>${cells}</div>`;
+}
+
+function drinkColumn(rows) {
+  return `<div class="drink-col">
+    <div class="drink-head"><span></span><span>Small</span><span>Hot</span><span>Ice</span><span>T.Away</span></div>
+    ${rows.map(drinkRow).join("")}
+  </div>`;
+}
+
 function show(category) {
   [...tabs.children].forEach((b) =>
     b.setAttribute("aria-selected", b.textContent === category),
   );
+
+  if (category === "Drinks") {
+    const half = Math.ceil(M.Drinks.length / 2);
+    list.innerHTML =
+      drinkColumn(M.Drinks.slice(0, half)) +
+      drinkColumn(M.Drinks.slice(half)) +
+      `<p class="drink-note">Prices in RM. Small, Hot and Ice are dine-in prices; T.Away is take-away. A dash means not offered.</p>`;
+    return;
+  }
+
   list.innerHTML = M[category]
     .map(
       (item) => `
