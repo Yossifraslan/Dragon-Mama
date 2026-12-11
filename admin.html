@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Menu Admin · Dragon Mama</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <!-- Sign-in screen -->
+    <section id="login" class="center-card" hidden>
+      <div class="card">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="en">English</button>
+          <button type="button" data-lang="zh">中文</button>
+        </div>
+        <h1 data-en="Dragon Mama Menu Admin" data-zh="龙妈妈菜单管理"></h1>
+        <p class="muted" data-en="Only the owner can sign in." data-zh="仅限店主登录。"></p>
+        <button id="btn-google" class="btn" data-en="Sign in with Google" data-zh="使用 Google 登录"></button>
+        <p id="login-msg" class="err" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- Admin app -->
+    <div id="app" class="shell" hidden>
+      <aside class="sidebar">
+        <div class="brand">
+          <strong>Dragon Mama</strong>
+          <span class="muted" data-en="Admin" data-zh="管理后台"></span>
+        </div>
+        <nav aria-label="Main">
+          <button type="button" class="nav" data-page="menu" data-en="Menu items" data-zh="菜单管理"></button>
+          <button type="button" class="nav" data-page="users" data-en="Users" data-zh="用户管理"></button>
+        </nav>
+        <div class="side-foot">
+          <a class="btn ghost small" href="index.html" target="_blank" rel="noopener" data-en="View website" data-zh="查看网站"></a>
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang="en">English</button>
+            <button type="button" data-lang="zh">中文</button>
+          </div>
+          <span id="who" class="muted"></span>
+          <button id="btn-out" class="btn ghost small" data-en="Sign out" data-zh="退出"></button>
+        </div>
+      </aside>
+
+      <main class="content">
+        <!-- Menu page -->
+        <section id="page-menu" class="page">
+          <div class="toolbar">
+            <input
+              id="search"
+              type="search"
+              data-en-ph="Search name, category or tag…"
+              data-zh-ph="搜索名称、分类或标签…"
+            />
+            <select id="filter">
+              <option value="all" data-en="All items" data-zh="全部"></option>
+              <option value="showcase" data-en="★ Showcased only" data-zh="★ 仅展示中"></option>
+              <option value="noshowcase" data-en="Not showcased" data-zh="未展示"></option>
+              <option value="photo" data-en="With photo" data-zh="有图片"></option>
+              <option value="hidden" data-en="Hidden" data-zh="已隐藏"></option>
+            </select>
+            <button id="btn-add" class="btn" data-en="+ Add item" data-zh="+ 新增"></button>
+          </div>
+          <p id="status" class="muted" role="status"></p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-en="Photo" data-zh="图片"></th>
+                  <th data-en="Name" data-zh="名称"></th>
+                  <th data-en="Category" data-zh="分类"></th>
+                  <th data-en="Price" data-zh="价格"></th>
+                  <th data-en="Shown" data-zh="显示"></th>
+                  <th data-en="Showcase" data-zh="展示"></th>
+                  <th data-en="Order" data-zh="顺序"></th>
+                  <th data-en="Actions" data-zh="操作"></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Users page -->
+        <section id="page-users" class="page" hidden>
+          <h2 data-en="Users" data-zh="用户管理"></h2>
+          <p class="muted" data-en="People who can sign in to this admin page with their Google account." data-zh="可使用 Google 账户登录此管理后台的用户。"></p>
+          <form id="user-form" class="toolbar" novalidate>
+            <input id="u-email" type="email" autocomplete="off" data-en-ph="Google email, e.g. name@gmail.com" data-zh-ph="Google 邮箱，例如 name@gmail.com" />
+            <button class="btn" type="submit" data-en="+ Add user" data-zh="+ 添加用户"></button>
+          </form>
+          <p id="user-err" class="err" role="alert"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-en="Email" data-zh="邮箱"></th>
+                  <th data-en="Added" data-zh="添加时间"></th>
+                  <th data-en="Added by" data-zh="添加者"></th>
+                  <th data-en="Actions" data-zh="操作"></th>
+                </tr>
+              </thead>
+              <tbody id="user-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Add / edit dialog -->
+    <dialog id="dlg">
+      <form id="form" method="dialog" novalidate>
+        <h2 id="dlg-title"></h2>
+
+        <label
+          ><span data-en="Category" data-zh="分类"></span>
+          <input id="f-cat" list="cat-list" required autocomplete="off" />
+          <datalist id="cat-list"></datalist>
+          <small class="muted" data-en="Pick one or type a new category." data-zh="可选择现有分类，或输入新分类。"></small>
+        </label>
+
+        <div class="two">
+          <label
+            ><span data-en="Name (English)" data-zh="英文名称"></span>
+            <input id="f-en" required maxlength="120" />
+          </label>
+          <label
+            ><span data-en="Name (Chinese)" data-zh="中文名称"></span>
+            <input id="f-zh" maxlength="120" />
+          </label>
+        </div>
+
+        <fieldset>
+          <legend data-en="Price type" data-zh="价格类型"></legend>
+          <label class="inline"
+            ><input type="radio" name="ptype" value="single" checked />
+            <span data-en="One price" data-zh="单一价格"></span></label
+          >
+          <label class="inline"
+            ><input type="radio" name="ptype" value="text" />
+            <span data-en='Text, e.g. "RM 9 / 10"' data-zh="文字，例如 “RM 9 / 10”"></span></label
+          >
+          <label class="inline"
+            ><input type="radio" name="ptype" value="drink" />
+            <span data-en="Drink (4 prices)" data-zh="饮料（四种价格）"></span></label
+          >
+        </fieldset>
+
+        <div id="p-single" class="ptype">
+          <label
+            ><span data-en="Price (RM)" data-zh="价格 (RM)"></span>
+            <input id="f-price" type="number" step="0.10" min="0" />
+          </label>
+        </div>
+        <div id="p-text" class="ptype" hidden>
+          <label
+            ><span data-en="Price text" data-zh="价格文字"></span>
+            <input id="f-ptext" maxlength="60" placeholder="RM 11 small / 12 big" />
+          </label>
+        </div>
+        <div id="p-drink" class="ptype" hidden>
+          <div class="four">
+            <label><span data-en="Small" data-zh="小杯"></span><input class="f-d" type="number" step="0.10" min="0" /></label>
+            <label><span data-en="Hot" data-zh="热"></span><input class="f-d" type="number" step="0.10" min="0" /></label>
+            <label><span data-en="Ice" data-zh="冰"></span><input class="f-d" type="number" step="0.10" min="0" /></label>
+            <label><span data-en="T.Away" data-zh="外带"></span><input class="f-d" type="number" step="0.10" min="0" /></label>
+          </div>
+          <small class="muted" data-en="Leave empty if not offered." data-zh="不提供请留空。"></small>
+        </div>
+
+        <label
+          ><span data-en="Tag (optional)" data-zh="标签（可选）"></span>
+          <input id="f-tag" maxlength="30" placeholder="Signature, Recommended…" />
+        </label>
+
+        <div class="photo">
+          <img id="f-preview" alt="" hidden />
+          <div>
+            <label class="btn ghost small"
+              ><span data-en="Choose photo" data-zh="选择图片"></span>
+              <input id="f-file" type="file" accept="image/*" hidden />
+            </label>
+            <button type="button" id="f-rmphoto" class="btn ghost small" hidden data-en="Remove photo" data-zh="删除图片"></button>
+          </div>
+        </div>
+
+        <label class="inline"
+          ><input id="f-showcase" type="checkbox" />
+          <span data-en="★ Feature in Dish showcase (needs a photo)" data-zh="★ 加入菜品展示（需要图片）"></span></label
+        ><br />
+        <label class="inline"
+          ><input id="f-avail" type="checkbox" checked />
+          <span data-en="Shown on website (untick = sold out / hidden)" data-zh="网站显示（取消勾选 = 售罄 / 隐藏）"></span></label
+        >
+
+        <p id="form-err" class="err" role="alert"></p>
+        <div class="row end">
+          <button type="button" id="btn-cancel" class="btn ghost" data-en="Cancel" data-zh="取消"></button>
+          <button type="submit" id="btn-save" class="btn" data-en="Save" data-zh="保存"></button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>

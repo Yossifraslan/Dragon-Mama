@@ -1,4 +1,5 @@
-const M = {
+// Offline fallback only. The live menu is loaded from Supabase (see loadMenu).
+const FALLBACK_MENU = {
   Rice: [
     ["Today's Special (Pork)", "今日特色饭(猪肉)", 16, "Signature"],
     ["Today's Special (Chicken)", "今日特色饭(鸡肉)", 13, "Signature"],
@@ -58,7 +59,17 @@ const M = {
   ],
 };
 
-const f = (v) => (typeof v === "number" ? "RM " + v.toFixed(2) : v);
+let M = FALLBACK_MENU;
+let currentCategory = "Rice";
+const CATEGORY_ORDER = ["Rice", "Noodles", "Breakfast", "Drinks"];
+
+const esc = (s) =>
+  String(s ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+  );
+const f = (v) => (typeof v === "number" ? "RM " + v.toFixed(2) : esc(v));
 const tabs = document.getElementById("tabs");
 const list = document.getElementById("list");
 
@@ -66,10 +77,69 @@ function drinkRow(item) {
   const cells = item[2]
     .map(
       (p) =>
-        `<span class="${p === null ? "none" : ""}">${p === null ? "-" : p.toFixed(2)}</span>`,
+        `<span class="${p === null ? "none" : ""}">${p === null ? "-" : Number(p).toFixed(2)}</span>`,
     )
     .join("");
-  return `<div class="drink-row"><span class="drink-name"><strong>${item[0]}</strong><em>${item[1]}</em></span>${cells}</div>`;
+  return `<div class="drink-row"><span class="drink-name"><strong>${esc(item[0])}</strong><em>${esc(item[1])}</em></span>${cells}</div>`;
+}
+
+// ===== Live menu from Supabase =====
+const { SUPABASE_URL, SUPABASE_KEY, BUCKET } = window.DM_CONFIG;
+// "local/x.jpg" = a photo shipped with the site; anything else is in Supabase Storage
+const photoUrl = (path) =>
+  path.startsWith("local/")
+    ? `images/showcase/${path.slice(6)}`
+    : `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+
+async function fetchMenuRows() {
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/menu_items?select=*&is_available=eq.true&order=sort_order.asc`,
+    { headers: { apikey: SUPABASE_KEY } },
+  );
+  if (!res.ok) throw new Error("Menu request failed: " + res.status);
+  return res.json();
+}
+
+function rowsToMenu(rows) {
+  const menu = {};
+  rows.forEach((r) => {
+    const price = r.drink_prices
+      ? r.drink_prices
+      : r.price_text
+        ? r.price_text
+        : r.price === null
+          ? ""
+          : Number(r.price);
+    (menu[r.category] ||= []).push([r.name_en, r.name_zh, price, r.tag]);
+  });
+  const known = CATEGORY_ORDER.filter((c) => menu[c]);
+  const extra = Object.keys(menu).filter((c) => !CATEGORY_ORDER.includes(c));
+  const ordered = {};
+  [...known, ...extra].forEach((c) => (ordered[c] = menu[c]));
+  return ordered;
+}
+
+function buildTabs() {
+  tabs.innerHTML = "";
+  Object.keys(M).forEach((category) => {
+    const btn = document.createElement("button");
+    btn.textContent = category;
+    btn.setAttribute("role", "tab");
+    btn.onclick = () => show(category);
+    tabs.appendChild(btn);
+  });
+  show(M[currentCategory] ? currentCategory : Object.keys(M)[0]);
+}
+
+async function loadMenu() {
+  try {
+    const rows = await fetchMenuRows();
+    if (rows.length) M = rowsToMenu(rows);
+    if (typeof renderShowcase === "function") renderShowcase(rows);
+  } catch (err) {
+    console.warn("Using built-in menu:", err);
+  }
+  buildTabs();
 }
 
 function drinkColumn(rows) {
@@ -80,6 +150,7 @@ function drinkColumn(rows) {
 }
 
 function show(category) {
+  currentCategory = category;
   [...tabs.children].forEach((b) =>
     b.setAttribute("aria-selected", b.textContent === category),
   );
@@ -98,8 +169,8 @@ function show(category) {
       (item) => `
     <div class="item">
       <span>
-        <strong>${item[0]}${item[3] ? `<span class="tag">${item[3]}</span>` : ""}</strong>
-        <em>${item[1]}</em>
+        <strong>${esc(item[0])}${item[3] ? `<span class="tag">${esc(item[3])}</span>` : ""}</strong>
+        <em>${esc(item[1])}</em>
       </span>
       <b>${f(item[2])}</b>
     </div>`,
@@ -107,15 +178,9 @@ function show(category) {
     .join("");
 }
 
-// Build the category tabs
-Object.keys(M).forEach((category) => {
-  const btn = document.createElement("button");
-  btn.textContent = category;
-  btn.setAttribute("role", "tab");
-  btn.onclick = () => show(category);
-  tabs.appendChild(btn);
-});
-show("Rice");
+// Show the built-in menu immediately, then swap in the live one
+buildTabs();
+loadMenu();
 
 // Guest count dropdown
 const guestSelect = document.getElementById("g");
@@ -155,49 +220,9 @@ document.getElementById("rf").addEventListener("submit", (e) => {
 });
 
 // ===== Dish showcase =====
-// To add a dish: add its photo to images.js, then add a line to DISHES.
+// Cards come from menu items that have a photo AND the "Showcase" toggle on
+// (managed in admin.html).
 (function () {
-  const DISHES = [
-    {
-      img: IMAGES.signatureFriedRice,
-      name: "Dragon Mama's Signature Fried Rice",
-      zh: "龙妈妈风味炒饭",
-      price: "RM 11.00",
-      tag: "Recommended",
-    },
-    {
-      img: IMAGES.riceFriedEgg,
-      name: "Rice, Fried Egg and Onion",
-      zh: "洋葱煎蛋饭",
-      price: "RM 11.00",
-    },
-    {
-      img: IMAGES.gingerScallionChicken,
-      name: "Ginger & Scallion Chicken with Rice",
-      zh: "姜葱鸡片饭",
-      price: "RM 12.00",
-    },
-    { img: IMAGES.panMee, name: "Pan Mee", zh: "家乡板面", price: "RM 9 / 10" },
-    {
-      img: IMAGES.meeSuaSoup,
-      name: "Mee Sua with Chicken Slice Soup",
-      zh: "鸡片米线",
-      price: "RM 9 / 10",
-    },
-    {
-      img: IMAGES.westernBreakfast,
-      name: "Breakfast",
-      zh: "西式早餐",
-      price: "RM 10.50",
-    },
-    {
-      img: IMAGES.hamCheeseToast,
-      name: "Ham and Cheese",
-      zh: "火腿芝士面包",
-      price: "RM 7.90",
-    },
-  ];
-
   const TILT_DEGREES = 20;
   const dishGrid = document.getElementById("dish-grid");
   const reduceMotion = window.matchMedia(
@@ -208,16 +233,16 @@ document.getElementById("rf").addEventListener("submit", (e) => {
     const scene = document.createElement("div");
     scene.className = "dish-scene";
     scene.innerHTML = `
-      <div class="dish-card" tabindex="0" role="button" aria-pressed="false" aria-label="${dish.name}, tap to flip">
+      <div class="dish-card" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(dish.name)}, tap to flip">
         <div class="dish-face dish-front">
-          <img src="${dish.img}" alt="${dish.name}">
-          ${dish.tag ? `<span class="tag">${dish.tag}</span>` : ""}
-          <div class="dish-label">${dish.name}</div>
+          <img src="${esc(dish.img)}" alt="${esc(dish.name)}">
+          ${dish.tag ? `<span class="tag">${esc(dish.tag)}</span>` : ""}
+          <div class="dish-label">${esc(dish.name)}</div>
         </div>
         <div class="dish-face dish-back">
-          <h3>${dish.name}</h3>
-          <div class="dish-zh">${dish.zh}</div>
-          <div class="dish-price">${dish.price}</div>
+          <h3>${esc(dish.name)}</h3>
+          <div class="dish-zh">${esc(dish.zh)}</div>
+          <div class="dish-price">${esc(dish.price)}</div>
           <div class="dish-hint">Tap to flip back</div>
         </div>
       </div>`;
@@ -256,9 +281,27 @@ document.getElementById("rf").addEventListener("submit", (e) => {
     });
   }
 
-  DISHES.forEach((dish) => {
-    const scene = buildCard(dish);
-    dishGrid.appendChild(scene);
-    setupCard(scene);
-  });
+  // Draw the showcase from the live menu rows
+  window.renderShowcase = function (rows = []) {
+    const priceLabel = (r) =>
+      r.drink_prices
+        ? "RM " +
+          r.drink_prices.filter((p) => p !== null).map((p) => Number(p).toFixed(2)).join(" / ")
+        : r.price_text || (r.price === null ? "" : "RM " + Number(r.price).toFixed(2));
+    dishGrid.innerHTML = "";
+    rows
+      .filter((r) => r.is_showcase && r.image_path)
+      .forEach((r) => {
+        const scene = buildCard({
+          img: photoUrl(r.image_path),
+          name: r.name_en,
+          zh: r.name_zh,
+          price: priceLabel(r),
+          tag: r.tag || "",
+        });
+        dishGrid.appendChild(scene);
+        setupCard(scene);
+      });
+    document.getElementById("showcase").hidden = !dishGrid.children.length;
+  };
 })();
