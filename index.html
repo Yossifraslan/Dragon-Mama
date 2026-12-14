@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Nunito+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
@@ -19,78 +19,109 @@
     <header class="top">
       <div class="wrap">
         <a class="logo" href="#top"
-          ><img data-img="logo" width="46" height="44" alt="" />Dragon
-          Mama<small>Flavour Cafe</small></a
+          ><img data-img="logo" width="46" height="44" alt="" /><span class="logo-name">Dragon Mama</span></a
         >
         <nav>
-          <a href="#menu">Menu</a><a href="#showcase">Showcase</a
-          ><a href="#visit">Visit</a><a class="cta" href="#reserve">Reserve</a>
+          <div class="nav-links" id="nav-links">
+            <a href="#menu">Menu</a><a href="#showcase">Showcase</a
+            ><a href="#visit">Visit</a>
+          </div>
+          <a class="cta" href="#reserve">Reserve</a>
         </nav>
+        <button
+          type="button"
+          class="burger"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="nav-links"
+        >
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
 
     <main id="top">
       <div class="hero">
         <div class="wrap">
-          <img class="mark" data-img="logo" width="116" height="110" alt="" />
-          <p class="k">Saville D'Lake, Puchong</p>
-          <h1>Dragon Mama<br />Flavour Cafe</h1>
-          <p class="d">
-            Home-style Chinese rice plates, noodles and kopitiam breakfasts,
-            cooked with care and served with a warm welcome.
+          <div class="hero-copy">
+            <img class="mark" data-img="logo" width="116" height="110" alt="" />
+            <p class="k">Saville D'Lake, Puchong</p>
+            <h1>Dragon Mama<br />Flavour Cafe</h1>
+            <p class="d">
+              Home-style Chinese rice plates, noodles and kopitiam breakfasts,
+              cooked with care and served with a warm welcome.
+            </p>
+            <div class="hero-actions">
+              <a class="btn" href="#reserve">Reserve a table</a>
+              <a class="btn ghost" href="#menu">View menu</a>
+            </div>
+          </div>
+        </div>
+        <!-- The video is uploaded in admin.html, under Hero video -->
+        <div class="hero-media" id="hero-media">
+          <div class="hero-screen">
+          <p class="hero-placeholder">
+            <span aria-hidden="true">&#9654;</span>Video coming soon
           </p>
-          <a class="btn" href="#reserve">Reserve a table</a
-          ><a class="btn ghost" href="#menu">View menu</a>
+          </div>
         </div>
       </div>
 
-      <div class="info">
-        <div class="wrap">
-          <span><b>Location</b><br />Lot G07, Saville D'Lake, Puchong</span>
-          <span><b>Reservations</b><br />016-362 4260 (WhatsApp)</span>
-          <span><b>Serving</b><br />Breakfast, lunch and dinner</span>
-        </div>
-      </div>
-
-      <section>
+      <section id="signatures">
         <div class="wrap">
           <div class="head">
             <h2>House signatures</h2>
-            <p>The dishes our regulars come back for.</p>
           </div>
-          <div class="sig">
-            <div>
-              <h3>Today's Special: Pork</h3>
-              <p class="zh">今日特色饭(猪肉)</p>
-              <b>RM 16.00</b>
-            </div>
-            <div>
-              <h3>Today's Special: Chicken</h3>
-              <p class="zh">今日特色饭(鸡肉)</p>
-              <b>RM 13.00</b>
-            </div>
-            <div>
-              <h3>Signature Fried Rice</h3>
-              <p class="zh">龙妈妈风味炒饭</p>
-              <b>RM 11.00</b>
-            </div>
-          </div>
+          <!-- Filled from the menu: items with the Signature switch on (admin.html) -->
+          <div class="sig" id="sig"></div>
         </div>
       </section>
 
-      <section class="about">
+      <section id="visit" class="about">
         <div class="wrap">
-          <div class="head"><h2>Our story</h2></div>
-          <p>
-            Dragon Mama is a neighbourhood cafe built around home-cooked
-            flavours. Come for a plate of ginger and scallion chicken rice, a
-            bowl of wine noodles, or a slow morning with Hainanese coffee and
-            kaya toast.
-          </p>
-          <p>
-            Guests often say it feels like eating at a relative's home. That is
-            exactly the idea.
-          </p>
+          <div class="head"><h2>Visit us</h2></div>
+          <div class="visit">
+            <iframe
+              class="map"
+              title="Map showing Dragon Mama Flavour Cafe"
+              src="https://maps.google.com/maps?q=Dragon%20Mama%20Flavour%20Cafe&amp;ll=2.9580257,101.6167607&amp;z=17&amp;output=embed"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+            <div class="visit-info">
+              <h3>Address</h3>
+              <address>
+                Lot G07, Saville D'Lake<br />Jalan Saville, 47130 Puchong<br />Selangor
+              </address>
+              <a
+                class="map-link"
+                href="https://www.google.com/maps/place/Dragon+Mama+Flavour+Cafe/@2.9580257,101.6167607,17z/data=!4m6!3m5!1s0x31cdb762b9056a89:0xf0d4381d23771984!8m2!3d2.9580257!4d101.6167607!16s%2Fg%2F11sj4wd88v"
+                target="_blank"
+                rel="noopener"
+                >Open in Google Maps</a
+              >
+              <h3>Opening hours</h3>
+              <!-- Edited in admin.html, under Opening hours -->
+              <dl id="hours"></dl>
+              <h3>Contact</h3>
+              <div class="contact-actions">
+                <a class="btn call" href="tel:+60163624260">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
+                  </svg>
+                  Call 016-362 4260
+                </a>
+                <a
+                  class="btn whatsapp"
+                  href="https://wa.me/60163624260?text=Hi%20Dragon%20Mama%2C%20I%20want%20to..."
+                  target="_blank"
+                  rel="noopener"
+                  >WhatsApp</a
+                >
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -98,7 +129,6 @@
         <div class="wrap">
           <div class="head">
             <h2>Menu</h2>
-            <p>Prices in Ringgit Malaysia (RM).</p>
           </div>
           <div class="tabs" role="tablist" id="tabs"></div>
           <div class="menu" id="list" role="tabpanel" aria-live="polite"></div>
@@ -119,10 +149,6 @@
             </p>
           </div>
           <div class="dish-grid" id="dish-grid"></div>
-          <p class="note">
-            Dish names are matched to our printed menu from the photos. Owner:
-            please flag anything mislabelled.
-          </p>
         </div>
       </section>
 
@@ -130,7 +156,6 @@
         <div class="wrap res">
           <div class="head">
             <h2>Reserve a table</h2>
-            <p>Send your request and we will confirm with you on WhatsApp.</p>
           </div>
           <form id="rf" novalidate>
             <label
@@ -157,37 +182,6 @@
         </div>
       </section>
 
-      <section id="visit">
-        <div class="wrap">
-          <div class="head"><h2>Visit us</h2></div>
-          <div class="visit">
-            <div>
-              <h3>Address</h3>
-              <p>
-                Lot G07, Saville D'Lake<br />Jalan Saville, 47130 Puchong<br />Selangor
-              </p>
-            </div>
-            <div>
-              <h3>Contact</h3>
-              <p>
-                <a href="tel:+60163624260">016-362 4260</a><br />Call ahead for
-                opening hours
-              </p>
-            </div>
-            <div>
-              <h3>Directions</h3>
-              <p>
-                <a
-                  href="https://maps.google.com/?q=Dragon+Mama+Flavour+Cafe+Saville+D'Lake+Puchong"
-                  target="_blank"
-                  rel="noopener"
-                  >Open in Google Maps</a
-                >
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
 
     <footer>
@@ -198,10 +192,11 @@
         alt=""
         style="height: 60px; width: auto; margin-bottom: 10px"
       /><b>Dragon Mama Flavour Cafe</b>Lot G07, Saville D'Lake, Jalan Saville,
-      47130 Puchong, Selangor<br /><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a><br />Website prototype by an industrial trainee
+      47130 Puchong, Selangor<br /><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a>
     </footer>
 
     <script src="config.js"></script>
+    <script src="fluid.js"></script>
     <script src="images.js"></script>
     <script src="script.js"></script>
   </body>

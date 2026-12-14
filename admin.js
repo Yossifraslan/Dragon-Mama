@@ -28,12 +28,17 @@ function applyLang() {
   document.querySelectorAll("[data-en-ph]").forEach((el) => {
     el.placeholder = lang === "zh" ? el.dataset.zhPh : el.dataset.enPh;
   });
+  document.querySelectorAll("[data-en-label]").forEach((el) => {
+    el.setAttribute("aria-label", lang === "zh" ? el.dataset.zhLabel : el.dataset.enLabel);
+  });
   document.querySelectorAll("[data-lang]").forEach((b) => {
     b.setAttribute("aria-pressed", b.dataset.lang === lang);
   });
   if (!$("app").hidden) {
     render();
     renderUsers();
+    renderVideo();
+    renderHours();
   }
   if (dlg.open) $("dlg-title").textContent = editing ? t("Edit item", "编辑菜品") : t("Add item", "新增菜品");
 }
@@ -54,6 +59,61 @@ let editing = null; // item being edited, or null when adding
 let pendingFile = null; // newly chosen photo (compressed Blob)
 let removePhoto = false;
 
+// ---------- Feedback ----------
+// Saves run one after another, so quick taps can't arrive out of order
+let queue = Promise.resolve();
+let writes = 0;
+function write(request) {
+  writes++;
+  const result = queue.then(request).catch((error) => ({ error }));
+  queue = result;
+  return result;
+}
+
+function toast(message, { error = false, action, onAction, duration = 3500 } = {}) {
+  const el = document.createElement("div");
+  el.className = "toast" + (error ? " error" : "");
+  if (error) el.setAttribute("role", "alert");
+  const text = document.createElement("span");
+  text.textContent = message;
+  el.append(text);
+
+  let timer = 0;
+  const close = () => {
+    clearTimeout(timer);
+    el.classList.add("leaving");
+    setTimeout(() => el.remove(), 250);
+  };
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = action;
+    button.onclick = () => {
+      close();
+      onAction();
+    };
+    el.append(button);
+  }
+  $("toasts").append(el);
+  timer = setTimeout(close, error ? 6000 : duration);
+  return close;
+}
+
+function confirmAction(message, yes, no = t("Cancel", "取消")) {
+  const box = $("confirm");
+  $("confirm-text").textContent = message;
+  $("confirm-yes").textContent = yes;
+  $("confirm-no").textContent = no;
+  return new Promise((resolve) => {
+    box.returnValue = "";
+    $("confirm-yes").onclick = () => box.close("yes");
+    $("confirm-no").onclick = () => box.close("no");
+    box.onclose = () => resolve(box.returnValue === "yes");
+    box.showModal();
+    $("confirm-no").focus();
+  });
+}
+
 // ---------- Auth ----------
 async function init() {
   const { data } = await sb.auth.getSession();
@@ -71,7 +131,9 @@ async function init() {
   $("app").hidden = false;
   loadItems();
   loadUsers();
-  showPage(location.hash === "#users" ? "users" : "menu");
+  loadVideo();
+  loadHours();
+  showPage(PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "menu");
 }
 
 function showLogin() {
@@ -88,19 +150,20 @@ $("btn-google").onclick = async () => {
   if (error) $("login-msg").textContent = error.message;
 };
 $("btn-out").onclick = async () => {
+  await flushDeletes();
   await sb.auth.signOut();
   location.reload();
 };
 
 // ---------- Navigation ----------
+const PAGES = ["menu", "users", "video", "hours"];
 function showPage(name) {
-  $("page-menu").hidden = name !== "menu";
-  $("page-users").hidden = name !== "users";
+  PAGES.forEach((p) => ($(`page-${p}`).hidden = name !== p));
   document.querySelectorAll(".nav").forEach((b) => {
     if (b.dataset.page === name) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
-  history.replaceState(null, "", name === "users" ? "#users" : location.pathname);
+  history.replaceState(null, "", name === "menu" ? location.pathname : `#${name}`);
 }
 document.querySelectorAll(".nav").forEach((b) => (b.onclick = () => showPage(b.dataset.page)));
 
@@ -120,12 +183,13 @@ function renderUsers() {
   $("user-rows").innerHTML = users
     .map((u) => {
       const you = u.email === me;
-      return `<tr>
-        <td>${esc(u.email)}${you ? `<span class="badge">${t("You", "你")}</span>` : ""}</td>
-        <td>${fmt(u.created_at)}</td>
-        <td>${esc(u.added_by || "—")}</td>
-        <td>${you ? "" : `<button class="btn danger small" data-email="${esc(u.email)}">${t("Remove", "移除")}</button>`}</td>
-      </tr>`;
+      return `<li class="user">
+        <div class="info">
+          <strong>${esc(u.email)}${you ? `<span class="badge">${t("You", "你")}</span>` : ""}</strong>
+          <span>${t("Added", "添加时间")} ${fmt(u.created_at)} · ${t("by", "添加者")} ${esc(u.added_by || "—")}</span>
+        </div>
+        ${you ? "" : `<button type="button" class="btn danger small" data-email="${esc(u.email)}">${t("Remove", "移除")}</button>`}
+      </li>`;
     })
     .join("");
 }
@@ -148,6 +212,7 @@ $("user-form").addEventListener("submit", async (e) => {
     return;
   }
   $("u-email").value = "";
+  toast(t(`${email} added`, `已添加 ${email}`));
   loadUsers();
 });
 
@@ -155,15 +220,198 @@ $("user-rows").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-email]");
   if (!b) return;
   const email = b.dataset.email;
-  if (!confirm(t(`Remove ${email}? They will no longer be able to sign in.`, `确定移除 ${email}？移除后将无法登录。`))) return;
+  const yes = await confirmAction(
+    t(`Remove ${email}? They will no longer be able to sign in.`, `确定移除 ${email}？移除后将无法登录。`),
+    t("Remove", "移除"),
+  );
+  if (!yes) return;
   const { error } = await sb.from("admins").delete().eq("email", email);
   if (error) $("user-err").textContent = error.message;
+  else toast(t(`${email} removed`, `已移除 ${email}`));
   loadUsers();
+});
+
+// ---------- Hero video ----------
+const VIDEO_BUCKET = "site-videos";
+const VIDEO_MAX_MB = 20;
+let heroVideo = ""; // file name in storage
+let uploading = false;
+
+function renderVideo() {
+  const video = $("v-preview");
+  const url = heroVideo ? `${SUPABASE_URL}/storage/v1/object/public/${VIDEO_BUCKET}/${heroVideo}` : "";
+  if (video.getAttribute("src") !== url) {
+    if (url) video.src = url;
+    else video.removeAttribute("src");
+  }
+  video.hidden = !url;
+  $("v-empty").hidden = !!url;
+  $("v-remove").hidden = !url;
+  $("v-choose").disabled = $("v-remove").disabled = uploading;
+  $("v-choose").textContent = uploading
+    ? t("Uploading…", "上传中…")
+    : url
+      ? t("Replace video", "更换视频")
+      : t("Choose video", "选择视频");
+}
+
+async function loadVideo() {
+  const { data, error } = await sb.from("site_settings").select("value").eq("key", "hero_video").maybeSingle();
+  if (error) $("v-msg").textContent = error.message;
+  else heroVideo = data?.value ?? "";
+  renderVideo();
+}
+
+$("v-choose").onclick = () => $("v-file").click();
+
+$("v-file").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // so the same file can be picked again
+  if (!file) return;
+  const msg = $("v-msg");
+  msg.textContent = "";
+  const ext = { "video/mp4": "mp4", "video/webm": "webm" }[file.type];
+  if (!ext) {
+    msg.textContent = t("Please choose an MP4 or WebM video.", "请选择 MP4 或 WebM 视频。");
+    return;
+  }
+  if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+    msg.textContent = t(
+      `That video is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${VIDEO_MAX_MB} MB.`,
+      `视频为 ${(file.size / 1048576).toFixed(1)} MB，上限为 ${VIDEO_MAX_MB} MB。`,
+    );
+    return;
+  }
+  uploading = true;
+  renderVideo();
+  const path = `hero-${crypto.randomUUID()}.${ext}`;
+  const files = sb.storage.from(VIDEO_BUCKET);
+  try {
+    const up = await files.upload(path, file, { contentType: file.type, cacheControl: "31536000" });
+    if (up.error) throw up.error;
+    const saved = await sb
+      .from("site_settings")
+      .upsert({ key: "hero_video", value: path, updated_at: new Date().toISOString() });
+    if (saved.error) {
+      await files.remove([path]);
+      throw saved.error;
+    }
+    // The old file is only removed once the new one is live
+    if (heroVideo) await files.remove([heroVideo]);
+    heroVideo = path;
+    toast(t("Video is live on your website", "视频已在网站上线"));
+  } catch (ex) {
+    msg.textContent = t("Upload failed: ", "上传失败：") + (ex.message || ex);
+  } finally {
+    uploading = false;
+    renderVideo();
+  }
+};
+
+$("v-remove").onclick = async () => {
+  const yes = await confirmAction(
+    t("Remove the video from your website?", "从网站上删除视频？"),
+    t("Remove", "删除"),
+  );
+  if (!yes) return;
+  const { error } = await sb.from("site_settings").delete().eq("key", "hero_video");
+  if (error) {
+    $("v-msg").textContent = error.message;
+    return;
+  }
+  await sb.storage.from(VIDEO_BUCKET).remove([heroVideo]);
+  heroVideo = "";
+  renderVideo();
+  toast(t("Video removed", "视频已删除"));
+};
+
+window.addEventListener("beforeunload", (e) => {
+  if (uploading) e.preventDefault();
+});
+
+// ---------- Opening hours ----------
+// Monday first; null means closed
+let week = [...Array(6).fill(["08:00", "20:00"]), null];
+
+function renderHours() {
+  const days = [
+    ["Monday", "星期一"], ["Tuesday", "星期二"], ["Wednesday", "星期三"], ["Thursday", "星期四"],
+    ["Friday", "星期五"], ["Saturday", "星期六"], ["Sunday", "星期日"],
+  ];
+  // Keep anything typed but not yet saved (e.g. when switching language)
+  const typed = readHours();
+  $("hours-rows").innerHTML = days
+    .map(([en, zh], n) => {
+      const row = typed?.[n] ?? { open: !!week[n], from: week[n]?.[0] ?? "08:00", to: week[n]?.[1] ?? "20:00" };
+      const day = t(en, zh);
+      return `<div class="hours-row">
+        <strong>${day}</strong>
+        <label class="switch"><input type="checkbox" role="switch" ${row.open ? "checked" : ""} aria-label="${day} ${t("open", "营业")}"><span class="track" aria-hidden="true"></span><span>${t("Open", "营业")}</span></label>
+        <input type="time" value="${esc(row.from)}" aria-label="${day} ${t("opens", "开门时间")}">
+        <input type="time" value="${esc(row.to)}" aria-label="${day} ${t("closes", "关门时间")}">
+      </div>`;
+    })
+    .join("");
+  syncHours();
+}
+
+function readHours() {
+  const rows = [...$("hours-rows").children];
+  if (!rows.length) return null;
+  return rows.map((row) => {
+    const [open, from, to] = row.querySelectorAll("input");
+    return { open: open.checked, from: from.value, to: to.value };
+  });
+}
+
+// Times can't be edited on a closed day
+function syncHours() {
+  [...$("hours-rows").children].forEach((row) => {
+    const [open, ...times] = row.querySelectorAll("input");
+    times.forEach((input) => (input.disabled = !open.checked));
+  });
+}
+
+async function loadHours() {
+  const { data, error } = await sb.from("site_settings").select("value").eq("key", "opening_hours").maybeSingle();
+  if (error) $("hours-msg").textContent = error.message;
+  else if (data?.value) week = JSON.parse(data.value);
+  $("hours-rows").innerHTML = "";
+  renderHours();
+}
+
+$("hours-form").addEventListener("change", syncHours);
+$("hours-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("hours-msg");
+  msg.textContent = "";
+  const rows = readHours();
+  if (rows.some((r) => r.open && (!r.from || !r.to || r.to <= r.from))) {
+    msg.textContent = t(
+      "Each open day needs an opening time and a later closing time.",
+      "营业日需要填写开门时间，且关门时间要更晚。",
+    );
+    return;
+  }
+  const next = rows.map((r) => (r.open ? [r.from, r.to] : null));
+  $("hours-save").disabled = true;
+  const { error } = await sb
+    .from("site_settings")
+    .upsert({ key: "opening_hours", value: JSON.stringify(next), updated_at: new Date().toISOString() });
+  $("hours-save").disabled = false;
+  if (error) {
+    msg.textContent = t("Save failed: ", "保存失败：") + error.message;
+    return;
+  }
+  week = next;
+  toast(t("Opening hours saved", "营业时间已保存"));
 });
 
 // ---------- Data ----------
 async function loadItems() {
-  $("status").textContent = t("Loading…", "加载中…");
+  if (!items.length) $("status").textContent = t("Loading…", "加载中…");
+  await queue;
+  const before = writes;
   const { data, error } = await sb
     .from("menu_items")
     .select("*")
@@ -173,6 +421,8 @@ async function loadItems() {
     $("status").textContent = "Error: " + error.message;
     return;
   }
+  // Something was saved while we were reading: read again
+  if (writes !== before) return loadItems();
   items = data;
   render();
 }
@@ -192,7 +442,81 @@ function priceLabel(i) {
   return i.price === null ? "" : "RM " + Number(i.price).toFixed(2);
 }
 
+const pendingDeletes = new Map(); // id -> { timer, commit, close }
+const visible = () => items.filter((i) => !pendingDeletes.has(i.id));
+const groupOf = (category) =>
+  visible()
+    .filter((i) => i.category === category)
+    .sort((a, b) => a.sort_order - b.sort_order);
+// Reordering only makes sense when the whole category is on screen
+const canReorder = () => !$("search").value.trim() && $("filter").value === "all";
+
+const SIGNATURE_LIMIT = 3;
+const signatureFull = (except) =>
+  visible().filter((i) => i.is_signature && i.id !== except?.id).length >= SIGNATURE_LIMIT;
+const signatureMessage = () =>
+  t(
+    "Only 3 signatures can be shown. Turn one off first.",
+    "最多只能设置 3 个招牌菜，请先取消一个。",
+  );
+
+function switchHtml(item, field, label, disabled) {
+  return `<label class="switch"${disabled ? ` title="${t("Add a photo first", "请先添加图片")}"` : ""}>
+    <input type="checkbox" role="switch" data-field="${field}" ${item[field] ? "checked" : ""} ${disabled ? "disabled" : ""}>
+    <span class="track" aria-hidden="true"></span>
+    <span>${label}</span>
+  </label>`;
+}
+
+function itemHtml(i, idx, count, reorder) {
+  const name = lang === "zh" ? i.name_zh || i.name_en : i.name_en;
+  const grip = t("Drag to reorder", "拖动排序");
+  return `<li class="item${i.is_available ? "" : " off"}" data-id="${esc(i.id)}">
+    ${reorder ? `<span class="grip" title="${grip}" aria-hidden="true">⠿</span>` : ""}
+    ${
+      i.image_path
+        ? `<img class="thumb" src="${esc(photoUrl(i.image_path))}" alt="" loading="lazy" draggable="false">`
+        : `<span class="thumb empty">—</span>`
+    }
+    <div class="info">
+      <strong>${esc(name)}${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ""}</strong>
+      <span>${esc(priceLabel(i))}</span>
+    </div>
+    <div class="switches">
+      ${switchHtml(i, "is_available", t("Shown", "显示"))}
+      ${switchHtml(i, "is_showcase", t("Showcase", "展示"), !i.image_path)}
+      ${switchHtml(i, "is_signature", t("★ Signature", "★ 招牌"))}
+    </div>
+    <div class="order">${
+      reorder
+        ? `<button type="button" data-act="up" ${idx === 0 ? "disabled" : ""} aria-label="${t("Move up", "上移")}">▲</button><button type="button" data-act="down" ${idx === count - 1 ? "disabled" : ""} aria-label="${t("Move down", "下移")}">▼</button>`
+        : ""
+    }</div>
+    <div class="actions">
+      <button type="button" class="btn ghost small" data-act="edit">${t("Edit", "编辑")}</button>
+      <button type="button" class="btn danger small" data-act="del">${t("Delete", "删除")}</button>
+    </div>
+  </li>`;
+}
+
+const rowEl = (id) => $("rows").querySelector(`.item[data-id="${CSS.escape(String(id))}"]`);
+
+// Slide a row from where it was to where it is now
+function slide(el, dy) {
+  const spring = Fluid.spring({
+    response: 0.4,
+    precision: 0.5,
+    onUpdate: (y) => (el.style.transform = y ? `translateY(${y}px)` : ""),
+  });
+  el.slide = spring;
+  spring.jump(dy);
+  spring.to(0);
+}
+
+let drag = null;
+
 function render() {
+  if (drag) return; // redrawn when the drag ends
   const q = $("search").value.trim().toLowerCase();
   const match = (i) =>
     !q ||
@@ -203,111 +527,341 @@ function render() {
   const byFilter = (i) =>
     f === "all" ||
     (f === "showcase" && i.is_showcase) ||
+    (f === "signature" && i.is_signature) ||
     (f === "noshowcase" && !i.is_showcase) ||
     (f === "photo" && i.image_path) ||
     (f === "hidden" && !i.is_available);
-  const cats = categoriesInOrder();
-  const sorted = cats.flatMap((c) =>
-    items.filter((i) => i.category === c).sort((a, b) => a.sort_order - b.sort_order),
-  );
-  const shown = sorted.filter((i) => match(i) && byFilter(i));
-  $("status").textContent = t(`${shown.length} of ${items.length} items`, `共 ${items.length} 项，显示 ${shown.length} 项`);
 
-  $("rows").innerHTML =
-    shown
-      .map((i) => {
-        const group = sorted.filter((x) => x.category === i.category);
-        const idx = group.findIndex((x) => x.id === i.id);
-        return `<tr class="${i.is_available ? "" : "hidden-item"}">
-        <td>${
-          i.image_path
-            ? `<img class="thumb" src="${esc(photoUrl(i.image_path))}" alt="" loading="lazy">`
-            : `<span class="thumb empty">—</span>`
-        }</td>
-        <td class="name"><strong>${esc(lang === "zh" ? i.name_zh || i.name_en : i.name_en)}${i.tag ? `<span class="tag">${esc(i.tag)}</span>` : ""}</strong></td>
-        <td>${esc(i.category)}</td>
-        <td>${esc(priceLabel(i))}</td>
-        <td><input type="checkbox" data-act="toggle" data-id="${i.id}" ${i.is_available ? "checked" : ""} aria-label="Shown on website"></td>
-        <td><input type="checkbox" data-act="showcase" data-id="${i.id}" ${i.is_showcase ? "checked" : ""} ${i.image_path ? "" : `disabled title="${t("Add a photo first", "请先添加图片")}"`} aria-label="${t("Feature in showcase", "加入展示")}"></td>
-        <td class="order">
-          <button data-act="up" data-id="${i.id}" ${idx === 0 ? "disabled" : ""} aria-label="Move up">▲</button>
-          <button data-act="down" data-id="${i.id}" ${idx === group.length - 1 ? "disabled" : ""} aria-label="Move down">▼</button>
-        </td>
-        <td class="actions">
-          <button class="btn ghost small" data-act="edit" data-id="${i.id}">${t("Edit", "编辑")}</button>
-          <button class="btn danger small" data-act="del" data-id="${i.id}">${t("Delete", "删除")}</button>
-        </td>
-      </tr>`;
-      })
-      .join("") ||
-    `<tr><td colspan="8" class="muted">${t("No items found.", "没有找到。")}</td></tr>`;
+  const reorder = canReorder();
+  // Where each row is right now, so it can slide from there
+  const before = new Map(
+    [...$("rows").querySelectorAll(".item")].map((el) => [el.dataset.id, el.getBoundingClientRect().top]),
+  );
+  const focused = document.activeElement?.closest?.("#rows .item");
+  const focus = focused && {
+    id: focused.dataset.id,
+    selector: document.activeElement.dataset.act
+      ? `[data-act="${document.activeElement.dataset.act}"]`
+      : `[data-field="${document.activeElement.dataset.field}"]`,
+  };
+
+  let count = 0;
+  const html = categoriesInOrder()
+    .map((c) => {
+      const group = groupOf(c);
+      const shown = group.filter((i) => match(i) && byFilter(i));
+      if (!shown.length) return "";
+      count += shown.length;
+      return `<section>
+        <h3>${esc(c)} <span>${shown.length}</span></h3>
+        <ul class="group">${shown
+          .map((i) => itemHtml(i, group.indexOf(i), group.length, reorder))
+          .join("")}</ul>
+      </section>`;
+    })
+    .join("");
+
+  const total = visible().length;
+  $("status").textContent =
+    t(`${count} of ${total} items`, `共 ${total} 项，显示 ${count} 项`) +
+    (reorder ? "" : t(" · Clear search and filter to reorder", " · 清除搜索和筛选后可排序"));
+  $("rows").innerHTML = html || `<p class="muted empty-note">${t("No items found.", "没有找到。")}</p>`;
+
+  $("rows")
+    .querySelectorAll(".item")
+    .forEach((el) => {
+      if (!before.has(el.dataset.id)) return;
+      const dy = before.get(el.dataset.id) - el.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1) slide(el, dy);
+    });
+  if (focus) {
+    const el = rowEl(focus.id);
+    const target = el?.querySelector(`${focus.selector}:not(:disabled)`) || el?.querySelector("button:not(:disabled)");
+    target?.focus({ preventScroll: true });
+  }
 }
 
 $("search").addEventListener("input", render);
 $("filter").addEventListener("change", render);
 
-$("rows").addEventListener("click", async (e) => {
+const findItem = (el) => items.find((i) => String(i.id) === el.closest(".item")?.dataset.id);
+
+$("rows").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
-  if (!b || b.type === "checkbox") return;
-  const item = items.find((i) => i.id === b.dataset.id);
-  if (b.dataset.act === "edit") openDialog(item);
+  if (!b) return;
+  const item = findItem(b);
+  if (!item) return;
+  if (b.dataset.act === "edit") openDialog(item, b);
   if (b.dataset.act === "del") deleteItem(item);
   if (b.dataset.act === "up") move(item, -1);
   if (b.dataset.act === "down") move(item, 1);
 });
+
+// Switches change at once, then save; a failed save puts them back
 $("rows").addEventListener("change", async (e) => {
-  const act = e.target.dataset.act;
-  if (act !== "toggle" && act !== "showcase") return;
-  const field = act === "toggle" ? "is_available" : "is_showcase";
-  const item = items.find((i) => i.id === e.target.dataset.id);
-  const { error } = await sb
-    .from("menu_items")
-    .update({ [field]: e.target.checked })
-    .eq("id", item.id);
+  const input = e.target;
+  const field = input.dataset.field;
+  const item = field && findItem(input);
+  if (!item) return;
+  const value = input.checked;
+  if (field === "is_signature" && value && signatureFull(item)) {
+    input.checked = false;
+    toast(signatureMessage(), { error: true });
+    return;
+  }
+  const previous = item[field];
+  item[field] = value;
+  if ($("filter").value === "all") input.closest(".item").classList.toggle("off", !item.is_available);
+  else render();
+
+  const { error } = await write(() =>
+    sb.from("menu_items").update({ [field]: value }).eq("id", item.id),
+  );
   if (error) {
-    alert(error.message);
-    e.target.checked = !e.target.checked;
-  } else item[field] = e.target.checked;
-  render();
+    toast(t("Couldn't save: ", "保存失败：") + error.message, { error: true });
+    if (item[field] === value) item[field] = previous;
+    render();
+    loadItems();
+  }
 });
 
-async function move(item, dir) {
-  const group = items
-    .filter((i) => i.category === item.category)
-    .sort((a, b) => a.sort_order - b.sort_order);
-  const idx = group.findIndex((i) => i.id === item.id);
-  const other = group[idx + dir];
-  if (!other) return;
-  // Re-number the whole group so equal/odd sort_order values can't break ordering
+// ---------- Reorder ----------
+function move(item, dir) {
+  const group = groupOf(item.category);
+  const idx = group.indexOf(item);
+  if (!group[idx + dir]) return;
   group.splice(idx, 1);
   group.splice(idx + dir, 0, item);
+  saveOrder(group);
+}
+
+// Re-number the whole group so equal/odd sort_order values can't break ordering
+async function saveOrder(group) {
   const updates = group
     .map((g, n) => ({ g, order: n + 1 }))
     .filter(({ g, order }) => g.sort_order !== order);
-  const results = await Promise.all(
-    updates.map(({ g, order }) =>
-      sb.from("menu_items").update({ sort_order: order }).eq("id", g.id),
-    ),
-  );
-  const failed = results.find((r) => r.error);
-  if (failed) alert(failed.error.message);
-  loadItems();
+  updates.forEach(({ g, order }) => (g.sort_order = order));
+  render();
+  if (!updates.length) return;
+  const { error } = await write(async () => {
+    const results = await Promise.all(
+      updates.map(({ g, order }) =>
+        sb.from("menu_items").update({ sort_order: order }).eq("id", g.id),
+      ),
+    );
+    return { error: results.find((r) => r.error)?.error };
+  });
+  if (error) {
+    toast(t("Couldn't save the order: ", "顺序保存失败：") + error.message, { error: true });
+    loadItems();
+  }
 }
 
-async function deleteItem(item) {
-  if (
-    !confirm(
-      t(
-        `Delete "${item.name_en}"? This cannot be undone.`,
-        `确定删除「${item.name_zh || item.name_en}」？此操作无法撤销。`,
-      ),
-    )
-  )
+$("rows").addEventListener("pointerdown", (e) => {
+  const grip = e.target.closest(".grip");
+  if (!grip || e.button !== 0 || !e.isPrimary) return;
+  e.preventDefault();
+  if (drag) {
+    drag.finish(); // grabbed again while the last one was settling
     return;
-  const { error } = await sb.from("menu_items").delete().eq("id", item.id);
-  if (error) return alert(error.message);
-  await removeStored(item.image_path);
-  loadItems();
+  }
+
+  const el = grip.closest(".item");
+  const list = el.parentElement;
+  const rows = [...list.children];
+  rows.forEach((r) => {
+    r.slide?.jump(0);
+    r.slide = null;
+  });
+  const tops = rows.map((r) => r.offsetTop);
+  const heights = rows.map((r) => r.offsetHeight);
+  const from = rows.indexOf(el);
+  const startY = e.clientY + window.scrollY;
+  const velocity = Fluid.tracker();
+  let to = from;
+  let y = 0;
+  let pointerY = e.clientY;
+  let lifted = false;
+  let released = false;
+  let frame = 0;
+
+  const others = rows.map((r) =>
+    r === el
+      ? null
+      : Fluid.spring({
+          response: 0.3,
+          precision: 0.5,
+          onUpdate: (v) => (r.style.transform = v ? `translateY(${v}px)` : ""),
+        }),
+  );
+  const own = Fluid.spring({
+    response: 0.3,
+    precision: 0.5,
+    onUpdate: (v) => (el.style.transform = v ? `translateY(${v}px)` : ""),
+  });
+
+  function update() {
+    if (!lifted) return;
+    const raw = pointerY + window.scrollY - startY;
+    const min = tops[0] - tops[from];
+    const max = tops.at(-1) + heights.at(-1) - tops[from] - heights[from];
+    y = raw;
+    if (raw < min) y = min + Fluid.rubberband(raw - min, 200);
+    if (raw > max) y = max + Fluid.rubberband(raw - max, 200);
+    own.jump(y);
+
+    // The new slot: how far our leading edge has passed the other rows' middles
+    const top = tops[from] + y;
+    const bottom = top + heights[from];
+    const next = rows.filter((r, n) => {
+      if (n === from) return false;
+      const middle = tops[n] + heights[n] / 2;
+      return n < from ? middle < top : middle < bottom;
+    }).length;
+    if (next === to) return;
+    to = next;
+    others.forEach((s, n) => {
+      if (!s) return;
+      let shift = 0;
+      if (n > from && n <= to) shift = -heights[from];
+      if (n < from && n >= to) shift = heights[from];
+      s.to(shift);
+    });
+  }
+
+  // Scroll the page when the row is held near the top or bottom edge
+  function autoScroll() {
+    const edge = 90;
+    const speed =
+      pointerY < edge ? pointerY - edge : pointerY > innerHeight - edge ? pointerY - (innerHeight - edge) : 0;
+    if (lifted && speed) {
+      window.scrollBy(0, speed / 6);
+      update();
+    }
+    frame = requestAnimationFrame(autoScroll);
+  }
+
+  function onMove(ev) {
+    if (ev.pointerId !== e.pointerId) return;
+    pointerY = ev.clientY;
+    velocity.add(ev.clientY);
+    if (!lifted && Math.abs(ev.clientY + window.scrollY - startY) > 4) {
+      lifted = true;
+      el.classList.add("dragging");
+    }
+    update();
+  }
+
+  function detach() {
+    cancelAnimationFrame(frame);
+    grip.removeEventListener("pointermove", onMove);
+    grip.removeEventListener("pointerup", onUp);
+    grip.removeEventListener("pointercancel", onCancel);
+    grip.removeEventListener("lostpointercapture", onCancel);
+    document.removeEventListener("keydown", onKey);
+  }
+
+  function finish() {
+    if (drag?.finish !== finish) return;
+    drag = null;
+    detach();
+    others.forEach((s) => s?.jump(0));
+    own.jump(0);
+    el.classList.remove("dragging");
+    const group = rows.map((r) => findItem(r)).filter(Boolean);
+    if (to !== from) {
+      const [moved] = group.splice(from, 1);
+      group.splice(to, 0, moved);
+      list.insertBefore(el, rows[to > from ? to + 1 : to] || null);
+    }
+    saveOrder(group);
+  }
+
+  // Settle into the slot, carrying the finger's speed
+  function release(speed) {
+    if (released) return;
+    released = true;
+    detach();
+    let slot = 0;
+    if (to > from) for (let n = from + 1; n <= to; n++) slot += heights[n];
+    if (to < from) for (let n = to; n < from; n++) slot -= heights[n];
+    if (lifted) own.to(slot, { velocity: speed, onRest: finish });
+    else finish();
+  }
+
+  function onUp() {
+    release(velocity.velocity());
+  }
+  function onCancel() {
+    if (released) return;
+    to = from;
+    others.forEach((s) => s?.to(0));
+    release(0);
+  }
+  function onKey(ev) {
+    if (ev.key === "Escape") onCancel();
+  }
+
+  drag = { finish };
+  grip.setPointerCapture(e.pointerId);
+  grip.addEventListener("pointermove", onMove);
+  grip.addEventListener("pointerup", onUp);
+  grip.addEventListener("pointercancel", onCancel);
+  grip.addEventListener("lostpointercapture", onCancel);
+  document.addEventListener("keydown", onKey);
+  frame = requestAnimationFrame(autoScroll);
+});
+
+// ---------- Delete (with a few seconds to undo) ----------
+function deleteItem(item) {
+  const name = lang === "zh" ? item.name_zh || item.name_en : item.name_en;
+  const entry = {};
+  entry.commit = () => {
+    if (entry.running) return entry.running;
+    clearTimeout(entry.timer);
+    entry.close();
+    entry.running = (async () => {
+      const { error } = await write(() => sb.from("menu_items").delete().eq("id", item.id));
+      if (error) {
+        toast(t("Couldn't delete: ", "删除失败：") + error.message, { error: true });
+      } else {
+        items = items.filter((i) => i.id !== item.id);
+        await removeStored(item.image_path);
+      }
+      pendingDeletes.delete(item.id);
+      render();
+    })();
+    return entry.running;
+  };
+  pendingDeletes.set(item.id, entry);
+  entry.close = toast(t(`Deleted “${name}”`, `已删除「${name}」`), {
+    action: t("Undo", "撤销"),
+    duration: 6000,
+    onAction: () => {
+      if (entry.running) return;
+      clearTimeout(entry.timer);
+      pendingDeletes.delete(item.id);
+      render();
+      flash(item.id);
+    },
+  });
+  entry.timer = setTimeout(entry.commit, 6000);
+  render();
+}
+
+const flushDeletes = () => Promise.all([...pendingDeletes.values()].map((d) => d.commit()));
+
+// Leaving now would cancel a delete that is still waiting
+window.addEventListener("beforeunload", (e) => {
+  if (pendingDeletes.size) e.preventDefault();
+});
+
+function flash(id) {
+  const el = rowEl(id);
+  if (!el) return;
+  el.classList.add("flash");
+  el.scrollIntoView({ block: "nearest", behavior: Fluid.reduced ? "auto" : "smooth" });
+  setTimeout(() => el.classList.remove("flash"), 1600);
 }
 
 // ---------- Dialog ----------
@@ -335,7 +889,134 @@ function showPreview(src) {
   if (!src) $("f-showcase").checked = false;
 }
 
-function openDialog(item = null) {
+// ---------- Sheet motion ----------
+const phone = window.matchMedia("(max-width: 640px)");
+let session = 0; // changes each time the sheet opens
+let closing = false;
+let saving = false;
+let initialForm = "";
+
+// progress: 0 = closed, 1 = open
+const sheet = Fluid.spring({
+  response: 0.3,
+  precision: 0.002,
+  onUpdate: (p) => {
+    if (Fluid.reduced) {
+      dlg.style.transform = "";
+      dlg.style.opacity = p;
+    } else if (phone.matches) {
+      dlg.style.transform = `translateY(${(1 - p) * dlg.offsetHeight}px)`;
+      dlg.style.opacity = 1;
+    } else {
+      dlg.style.transform = `scale(${0.92 + 0.08 * p})`;
+      dlg.style.opacity = Math.max(0, Math.min(1, p));
+    }
+  },
+});
+
+function showSheet(source) {
+  closing = false;
+  if (!dlg.open) {
+    dlg.style.transform = "";
+    dlg.style.transformOrigin = "";
+    dlg.showModal();
+    // Grow out of the button that opened it
+    if (source && !phone.matches) {
+      const from = source.getBoundingClientRect();
+      const to = dlg.getBoundingClientRect();
+      dlg.style.transformOrigin = `${from.left + from.width / 2 - to.left}px ${from.top + from.height / 2 - to.top}px`;
+    }
+    dlg.scrollTop = 0;
+    sheet.jump(0);
+  }
+  dlg.classList.add("open");
+  sheet.to(1);
+}
+
+function hideSheet(velocity) {
+  closing = true;
+  dlg.classList.remove("open");
+  sheet.to(0, {
+    velocity,
+    onRest: () => {
+      closing = false;
+      dlg.close();
+    },
+  });
+}
+
+const snapshot = () =>
+  JSON.stringify([
+    [...$("form").querySelectorAll("input:not([type=file])")].map((el) =>
+      el.type === "checkbox" || el.type === "radio" ? el.checked : el.value,
+    ),
+    !!pendingFile,
+    removePhoto,
+  ]);
+
+// Close, but never throw away typing without asking
+async function requestClose(velocity) {
+  if (closing || $("confirm").open) return;
+  if (saving) return sheet.to(1);
+  if (snapshot() !== initialForm) {
+    sheet.to(1);
+    const discard = await confirmAction(
+      t("Discard your changes?", "放弃未保存的更改？"),
+      t("Discard", "放弃"),
+      t("Keep editing", "继续编辑"),
+    );
+    if (!discard) return;
+  }
+  hideSheet(velocity);
+}
+
+dlg.addEventListener("cancel", (e) => {
+  e.preventDefault();
+  requestClose();
+});
+// A click on the dimmed area (outside the sheet's box) closes it
+dlg.addEventListener("pointerdown", (e) => {
+  if (e.target !== dlg) return;
+  const r = dlg.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) requestClose();
+});
+
+// Phone: drag the top of the sheet down to dismiss
+const head = dlg.querySelector(".sheet-head");
+head.addEventListener("pointerdown", (e) => {
+  if (!phone.matches || !e.isPrimary || saving) return;
+  const grab = e.clientY;
+  const height = dlg.offsetHeight;
+  const start = (1 - sheet.value) * height; // may still be moving
+  const velocity = Fluid.tracker();
+  let offset = start;
+  closing = false;
+  dlg.classList.add("open");
+  sheet.jump(sheet.value);
+  head.setPointerCapture(e.pointerId);
+
+  const onMove = (ev) => {
+    offset = start + ev.clientY - grab;
+    if (offset < 0) offset = Fluid.rubberband(offset, height);
+    velocity.add(ev.clientY);
+    sheet.jump(1 - offset / height);
+  };
+  const onEnd = (ev) => {
+    head.removeEventListener("pointermove", onMove);
+    head.removeEventListener("pointerup", onEnd);
+    head.removeEventListener("pointercancel", onEnd);
+    const speed = ev.type === "pointerup" ? velocity.velocity() : 0;
+    // Decide from where the flick is heading, not where it was let go
+    if (offset + Fluid.project(speed, 0.99) > height / 2) requestClose(-speed / height);
+    else sheet.to(1, { velocity: -speed / height });
+  };
+  head.addEventListener("pointermove", onMove);
+  head.addEventListener("pointerup", onEnd);
+  head.addEventListener("pointercancel", onEnd);
+});
+
+function openDialog(item = null, source = null) {
+  session++;
   editing = item;
   pendingFile = null;
   removePhoto = false;
@@ -353,6 +1034,7 @@ function openDialog(item = null) {
   $("f-tag").value = item?.tag ?? "";
   $("f-avail").checked = item?.is_available ?? true;
   $("f-showcase").checked = item?.is_showcase ?? false;
+  $("f-signature").checked = item?.is_signature ?? false;
   $("f-price").value = item?.price ?? "";
   $("f-ptext").value = item?.price_text ?? "";
   const d = item?.drink_prices ?? [null, null, null, null];
@@ -362,17 +1044,23 @@ function openDialog(item = null) {
   const wasShowcase = item?.is_showcase ?? false;
   showPreview(item?.image_path ? photoUrl(item.image_path) : "");
   $("f-showcase").checked = wasShowcase && !!item?.image_path;
-  dlg.showModal();
+  $("form").querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+  initialForm = snapshot();
+  showSheet(source);
 }
 
-$("btn-add").onclick = () => openDialog();
-$("btn-cancel").onclick = () => dlg.close();
+$("btn-add").onclick = (e) => openDialog(null, e.currentTarget);
+$("btn-cancel").onclick = () => requestClose();
+$("form").addEventListener("input", (e) => e.target.removeAttribute("aria-invalid"));
 
 $("f-file").onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  const opened = session;
   try {
-    pendingFile = await compress(file);
+    const blob = await compress(file);
+    if (opened !== session) return; // a different item is open now
+    pendingFile = blob;
     removePhoto = false;
     showPreview(URL.createObjectURL(pendingFile));
   } catch {
@@ -407,14 +1095,22 @@ function compress(file, max = 1000) {
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (saving || closing) return;
   const err = $("form-err");
   err.textContent = "";
+  const invalid = (field, message) => {
+    err.textContent = message;
+    field.setAttribute("aria-invalid", "true");
+    field.focus();
+  };
 
   const category = $("f-cat").value.trim();
   const name_en = $("f-en").value.trim();
   if (!category || !name_en) {
-    err.textContent = t("Category and English name are required.", "分类和英文名称必填。");
-    return;
+    return invalid(
+      $(category ? "f-en" : "f-cat"),
+      t("Category and English name are required.", "分类和英文名称必填。"),
+    );
   }
 
   const row = {
@@ -424,35 +1120,41 @@ $("form").addEventListener("submit", async (e) => {
     tag: $("f-tag").value.trim() || null,
     is_available: $("f-avail").checked,
     is_showcase: $("f-showcase").checked && !$("f-showcase").disabled,
+    is_signature: $("f-signature").checked,
     price: null,
     price_text: null,
     drink_prices: null,
   };
+  if (row.is_signature && signatureFull(editing)) {
+    return invalid($("f-signature"), signatureMessage());
+  }
   const type = ptype();
   if (type === "single") {
     const v = $("f-price").value;
     if (v === "" || Number(v) < 0) {
-      err.textContent = t("Enter a price.", "请输入价格。");
-      return;
+      return invalid($("f-price"), t("Enter a price.", "请输入价格。"));
     }
     row.price = Number(v);
   } else if (type === "text") {
     row.price_text = $("f-ptext").value.trim();
     if (!row.price_text) {
-      err.textContent = t("Enter the price text.", "请输入价格文字。");
-      return;
+      return invalid($("f-ptext"), t("Enter the price text.", "请输入价格文字。"));
     }
   } else {
     row.drink_prices = [...document.querySelectorAll(".f-d")].map((el) =>
       el.value === "" ? null : Number(el.value),
     );
     if (row.drink_prices.every((p) => p === null)) {
-      err.textContent = t("Enter at least one drink price.", "请至少输入一个价格。");
-      return;
+      return invalid(
+        document.querySelector(".f-d"),
+        t("Enter at least one drink price.", "请至少输入一个价格。"),
+      );
     }
   }
 
+  saving = true;
   $("btn-save").disabled = true;
+  $("btn-save").textContent = t("Saving…", "保存中…");
   try {
     // New items go to the end of their category
     if (!editing || editing.category !== category) {
@@ -473,19 +1175,28 @@ $("form").addEventListener("submit", async (e) => {
       row.image_path = null;
     }
 
-    const res = editing
-      ? await sb.from("menu_items").update(row).eq("id", editing.id)
-      : await sb.from("menu_items").insert(row);
+    const res = await write(() =>
+      (editing
+        ? sb.from("menu_items").update(row).eq("id", editing.id)
+        : sb.from("menu_items").insert(row)
+      )
+        .select("id")
+        .single(),
+    );
     if (res.error) throw res.error;
 
     if (oldPath && (pendingFile || removePhoto)) await removeStored(oldPath);
 
-    dlg.close();
-    loadItems();
+    hideSheet();
+    await loadItems();
+    toast(t("Saved", "已保存"));
+    flash(res.data.id);
   } catch (ex) {
     err.textContent = t("Save failed: ", "保存失败：") + (ex.message || ex);
   } finally {
+    saving = false;
     $("btn-save").disabled = false;
+    $("btn-save").textContent = t("Save", "保存");
   }
 });
 
