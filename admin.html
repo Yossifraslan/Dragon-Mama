@@ -145,18 +145,20 @@
 
         <fieldset>
           <legend data-en="Price type" data-zh="价格类型"></legend>
-          <label class="inline"
-            ><input type="radio" name="ptype" value="single" checked />
-            <span data-en="One price" data-zh="单一价格"></span></label
-          >
-          <label class="inline"
-            ><input type="radio" name="ptype" value="text" />
-            <span data-en='Text, e.g. "RM 9 / 10"' data-zh="文字，例如 “RM 9 / 10”"></span></label
-          >
-          <label class="inline"
-            ><input type="radio" name="ptype" value="drink" />
-            <span data-en="Drink (4 prices)" data-zh="饮料（四种价格）"></span></label
-          >
+          <div class="choices">
+            <label class="inline"
+              ><input type="radio" name="ptype" value="single" checked />
+              <span data-en="One price" data-zh="单一价格"></span></label
+            >
+            <label class="inline"
+              ><input type="radio" name="ptype" value="text" />
+              <span data-en='Text, e.g. "RM 9 / 10"' data-zh="文字，例如 “RM 9 / 10”"></span></label
+            >
+            <label class="inline"
+              ><input type="radio" name="ptype" value="drink" />
+              <span data-en="Drink (4 prices)" data-zh="饮料（四种价格）"></span></label
+            >
+          </div>
         </fieldset>
 
         <div id="p-single" class="ptype">
